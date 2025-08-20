@@ -1,0 +1,53 @@
+name: video-whisper
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: video-whisper-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: video_whisper
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: development123
+      POSTGRES_INITDB_ARGS: '--encoding=UTF8 --lc-collate=C --lc-ctype=C'
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d video_whisper']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - video-whisper-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: video-whisper-redis
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    networks:
+      - video-whisper-network
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  video-whisper-network:
+    driver: bridge
