@@ -5,13 +5,30 @@ import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 
+import {
+  jsonSchemaTransform,
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod';
+
 import { type Config } from './config.js';
+import { HealthResponseSchema, ReadyResponseSchema } from './types/schema.js';
+import transcriptionRoutes from '@/api/routes/transcription.js';
+import { errorHandler } from '@/api/middleware/errorHandler.js';
 
 export async function createServer(config: Config): Promise<FastifyInstance> {
   const server = Fastify({
     logger: true,
     trustProxy: true,
-  });
+  }).withTypeProvider<ZodTypeProvider>();
+
+  // Set up Zod validation
+  server.setValidatorCompiler(validatorCompiler);
+  server.setSerializerCompiler(serializerCompiler);
+
+  // Register error handler
+  await server.register(errorHandler);
 
   // Security middleware
   await server.register(helmet, {
@@ -49,6 +66,7 @@ export async function createServer(config: Config): Promise<FastifyInstance> {
         { name: 'Transcriptions', description: 'Video transcription endpoints' },
       ],
     },
+    transform: jsonSchemaTransform,
   });
 
   await server.register(swaggerUi, {
@@ -60,50 +78,45 @@ export async function createServer(config: Config): Promise<FastifyInstance> {
   });
 
   // Health check endpoint
-  server.get('/health', {
-    schema: {
-      tags: ['Health'],
-      summary: 'Health check',
-      response: {
-        200: {
-          type: 'object',
-          properties: {
-            status: { type: 'string' },
-            timestamp: { type: 'string' },
-            version: { type: 'string' },
-          },
+  server.get(
+    '/health',
+    {
+      schema: {
+        tags: ['Health'],
+        summary: 'Health check',
+        response: {
+          200: HealthResponseSchema,
         },
       },
     },
-  }, async () => {
-    return {
-      status: 'healthy',
-      timestamp: new Date().toISOString(),
-      version: '1.0.0',
-    };
-  });
+    async () => {
+      return {
+        status: 'healthy',
+        timestamp: new Date().toISOString(),
+        version: '1.0.0',
+      };
+    }
+  );
 
   // Ready check endpoint (for Kubernetes)
-  server.get('/ready', {
-    schema: {
-      tags: ['Health'],
-      summary: 'Readiness check',
-      response: {
-        200: {
-          type: 'object',
-          properties: {
-            status: { type: 'string' },
-            timestamp: { type: 'string' },
-          },
+  server.get(
+    '/ready',
+    {
+      schema: {
+        tags: ['Health'],
+        summary: 'Readiness check',
+        response: {
+          200: ReadyResponseSchema,
         },
       },
     },
-  }, async () => {
-    return {
-      status: 'ready',
-      timestamp: new Date().toISOString(),
-    };
-  });
+    async () => {
+      return {
+        status: 'ready',
+        timestamp: new Date().toISOString(),
+      };
+    }
+  );
 
   // Default route
   server.get('/', async () => {
@@ -115,6 +128,8 @@ export async function createServer(config: Config): Promise<FastifyInstance> {
       health: '/health',
     };
   });
+
+  await server.register(transcriptionRoutes, { prefix: '/transcriptions' });
 
   return server;
 }

@@ -7,14 +7,14 @@ import prettierPlugin from 'eslint-plugin-prettier';
 export default [
   // Base JavaScript configuration
   js.configs.recommended,
-  
+
   // TypeScript configuration
   ...tseslint.configs.recommended,
   ...tseslint.configs.strict,
-  
+
   // Prettier integration
   prettier,
-  
+
   {
     files: ['**/*.{js,mjs,cjs,ts,mts,cts}'],
     plugins: {
@@ -31,7 +31,7 @@ export default [
     rules: {
       // Prettier integration
       'prettier/prettier': 'error',
-      
+
       // TypeScript specific
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/explicit-function-return-type': 'error',
@@ -39,24 +39,24 @@ export default [
       '@typescript-eslint/prefer-nullish-coalescing': 'error',
       '@typescript-eslint/prefer-optional-chain': 'error',
       '@typescript-eslint/no-non-null-assertion': 'error',
-      
+
       // Code quality
       'no-console': 'warn',
       'no-debugger': 'error',
       'prefer-const': 'error',
       'no-var': 'error',
-      'eqeqeq': ['error', 'always'],
-      'curly': ['error', 'all'],
-      
+      eqeqeq: ['error', 'always'],
+      curly: ['error', 'all'],
+
       // Import organization
       'sort-imports': ['error', { ignoreDeclarationSort: true }],
-      
+
       // Security
       'no-eval': 'error',
       'no-implied-eval': 'error',
     },
   },
-  
+
   // Test files configuration
   {
     files: ['**/*.test.ts', '**/*.spec.ts', '**/__tests__/**/*.ts'],
@@ -65,15 +65,9 @@ export default [
       'no-console': 'off',
     },
   },
-  
+
   // Ignore patterns
   {
-    ignores: [
-      'dist/**',
-      'node_modules/**',
-      'legacy-backup/**',
-      '*.js',
-      '*.mjs',
-    ],
+    ignores: ['dist/**', 'node_modules/**', 'legacy-backup/**', '*.js', '*.mjs'],
   },
 ];
